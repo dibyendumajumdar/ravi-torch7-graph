@@ -257,3 +257,11 @@ function Graph:todot(title)
    table.insert(str,'}')
    return table.concat(str,'')
 end
+
+-- Runs the tests of the package.
+function graph.test()
+   for _, name in ipairs{'graph', 'graphviz'} do
+      print('graph tests: ' .. name)
+      torch.include('graph', 'test_' .. name .. '.lua')
+   end
+end

@@ -4,6 +4,10 @@ local tester = torch.Tester()
 local tests = torch.TestSuite()
 
 function tests.layout()
+   if not graph.graphvizInstalled() then
+      print('Graphviz is not installed: layout test skipped')
+      return
+   end
    local g = graph.Graph()
    local root = graph.Node(10)
    local n1 = graph.Node(1)
@@ -20,6 +24,31 @@ function tests.layout()
    "y coordinates should be ordered")
 end
 
+
+function tests.files()
+   local g = graph.Graph()
+   local n1, n2, n3 = graph.Node('a'), graph.Node('b'), graph.Node('c')
+   g:add(graph.Edge(n1, n2))
+   g:add(graph.Edge(n1, n3))
+   if not graph.graphvizInstalled() then
+      tester:assertError(function() graph.dot(g, 'g', 'g') end, 'graph.dot should fail without Graphviz')
+      return
+   end
+   local fname = os.tmpname()
+   graph.dot(g, 'g', fname)
+   for _, ext in ipairs{'.svg', '.dot'} do
+      local f = io.open(fname .. ext)
+      tester:assert(f ~= nil, 'graph.dot did not write ' .. ext)
+      if f then
+         local text = f:read('a')
+         f:close()
+         tester:assert(#text > 0, 'graph.dot wrote an empty ' .. ext)
+         os.remove(fname .. ext)
+      end
+   end
+   os.remove(fname)
+   tester:assertError(function() graph.graphvizFile(g, 'dot', 'noextension') end, 'a file name without extension')
+end
 
 function tests.testDotEscape()
    tester:assert(graph._dotEscape('red') == 'red', 'Don\'t escape single words')
